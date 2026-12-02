@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cuidar da Família</title>
+  <meta name="description" content="Organize a família e a casa: saúde, agenda, tarefas, compras, cardápio, contas, manutenção e contatos.">
+  <meta name="theme-color" content="#2f7d6d">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menu" aria-controls="drawer" aria-expanded="false">☰</button>
+    <a href="#/inicio" class="brand">
+      <span class="brand-logo" aria-hidden="true">🏡</span>
+      <span id="brandName">Cuidar da Família</span>
+    </a>
+  </header>
+
+  <div class="layout">
+    <nav class="drawer" id="drawer" aria-label="Seções do app"></nav>
+    <div class="scrim" id="scrim" hidden></div>
+    <main id="view" class="view" tabindex="-1"></main>
+  </div>
+
+  <dialog id="modal" class="modal"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/util.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/modules.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

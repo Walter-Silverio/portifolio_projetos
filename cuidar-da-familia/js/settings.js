@@ -36,10 +36,13 @@ function renderSettings() {
 
 function handleSettings(action) {
   if (action === 'export') {
-    const blob = new Blob([JSON.stringify(Store.data, null, 2)], { type: 'application/json' });
+    const json = JSON.stringify(Store.data, null, 2);
+    const nome = `cuidar-da-familia-backup-${today()}.json`;
+    if (isNativeApp()) return exportNative(json, nome);
+    const blob = new Blob([json], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `cuidar-da-familia-backup-${today()}.json`;
+    a.download = nome;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -57,6 +60,22 @@ function handleSettings(action) {
     toast('Todos os dados foram apagados.');
     location.hash = '#/inicio';
     render();
+  }
+}
+
+/* Dentro do APK (Capacitor) não existe "download": salvamos o arquivo e abrimos
+ * o menu Compartilhar do Android (Drive, WhatsApp, e-mail...). */
+function isNativeApp() {
+  return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+}
+
+async function exportNative(json, nome) {
+  try {
+    const { Filesystem, Share } = window.Capacitor.Plugins;
+    const res = await Filesystem.writeFile({ path: nome, data: json, directory: 'CACHE', encoding: 'utf8' });
+    await Share.share({ title: 'Backup — Cuidar da Família', dialogTitle: 'Salvar ou enviar o backup', files: [res.uri] });
+  } catch (e) {
+    if (!/cancel/i.test(String(e && e.message))) toast('Não foi possível exportar o backup.');
   }
 }
 

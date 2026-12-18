@@ -1,0 +1,108 @@
+# Gera o APK Android do app "Cuidar da Família" e publica em Releases.
+# Roda sozinho quando algo muda na pasta cuidar-da-familia/ e também pode ser
+# disparado manualmente na aba Actions ("Run workflow").
+name: Gerar APK - Cuidar da Família
+
+on:
+  push:
+    branches:
+      - main
+      - 'claude/family-care-app-**'
+    paths:
+      - 'cuidar-da-familia/**'
+      - '.github/workflows/apk-cuidar-da-familia.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-cuidar-da-familia-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cuidar-da-familia
+    env:
+      VERSION_NAME: 1.0.${{ github.run_number }}
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: cuidar-da-familia/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Montar projeto Android (arquivos do app, ícones e plugins)
+        run: npm run android:prepare
+
+      - name: Definir versão do app
+        run: |
+          sed -i "s/versionCode 1$/versionCode ${VERSION_CODE}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
+      # Com a chave cadastrada nos Secrets do repositório, o APK sai assinado
+      # sempre com a mesma chave, e o celular aceita as atualizações por cima.
+      # Sem ela, sai um APK de teste (debug): instala normalmente, mas para
+      # atualizar é preciso desinstalar a versão anterior.
+      - name: Compilar o APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          cd android
+          chmod +x gradlew
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/assinatura.jks"
+            ./gradlew assembleRelease --no-daemon \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/assinatura.jks" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+            rm -f "$RUNNER_TEMP/assinatura.jks"
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/cuidar-da-familia-${VERSION_NAME}.apk"
+            echo "TIPO_APK=assinado" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Chave de assinatura não cadastrada nos Secrets: gerando APK de teste (debug)."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/cuidar-da-familia-${VERSION_NAME}.apk"
+            echo "TIPO_APK=teste" >> "$GITHUB_ENV"
+          fi
+
+      - name: Guardar APK nesta execução
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuidar-da-familia-${{ env.VERSION_NAME }}
+          path: cuidar-da-familia-${{ env.VERSION_NAME }}.apk
+
+      - name: Publicar em Releases (link para baixar no celular)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTAS="APK do app Cuidar da Família. Pelo celular Android, baixe o arquivo .apk abaixo e toque nele para instalar (se o Android pedir, permita instalar apps desta fonte). Gerado a partir do commit ${GITHUB_SHA::7} no branch ${GITHUB_REF_NAME}."
+          if [ "$TIPO_APK" = "teste" ]; then
+            NOTAS="$NOTAS
+
+          ⚠️ Versão de teste: para instalar uma versão nova, desinstale a anterior antes (exporte um backup em Ajustes para não perder os dados). Cadastre a chave de assinatura nos Secrets do repositório para que as próximas versões atualizem por cima."
+          fi
+          gh release create "cuidar-da-familia-v${VERSION_NAME}" \
+            "$GITHUB_WORKSPACE/cuidar-da-familia-${VERSION_NAME}.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Cuidar da Família ${VERSION_NAME} (Android)" \
+            --notes "$NOTAS"

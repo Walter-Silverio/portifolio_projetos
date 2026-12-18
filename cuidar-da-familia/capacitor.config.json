@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.walter_silverio.cuidardafamilia",
+  "appName": "Cuidar da Família",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#f6f4ef"
+  }
+}

@@ -324,6 +324,7 @@ buildNav();
 bindEvents();
 route();
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+// No APK os arquivos já estão dentro do app; o service worker só é usado na versão web.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

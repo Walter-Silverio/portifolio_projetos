@@ -35,6 +35,36 @@ Também dá para abrir o `index.html` direto no navegador. Nesse caso o modo off
 
 **Publicar no GitHub Pages:** ative o Pages no repositório e acesse `https://<usuario>.github.io/portifolio_projetos/cuidar-da-familia/`. No celular, use “Adicionar à tela inicial” para instalar.
 
+## 📱 APK para Android
+
+O GitHub gera o APK sozinho (workflow `.github/workflows/apk-cuidar-da-familia.yml`) sempre que algo muda nesta pasta. Também dá para gerar manualmente em **Actions → Gerar APK - Cuidar da Família → Run workflow**.
+
+**Para instalar no celular:**
+1. No celular, abra a página **Releases** do repositório e entre na versão mais recente, `Cuidar da Família 1.0.X (Android)`.
+2. Baixe o arquivo `.apk` e toque nele.
+3. Se o Android pedir, permita "instalar apps desta fonte".
+
+**Chave de assinatura (para as atualizações instalarem por cima):** o Android só aceita uma versão nova por cima da antiga se as duas forem assinadas com a mesma chave. Essa chave não pode ficar no repositório, que é público. Ela fica em **Settings → Secrets and variables → Actions → New repository secret**, em três Secrets:
+
+| Nome | Valor |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | o arquivo `.jks` da chave convertido em base64 (`base64 -w0 chave.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | a senha da chave |
+| `ANDROID_KEY_ALIAS` | o apelido (alias) da chave |
+
+Para criar uma chave: `keytool -genkeypair -keystore chave.jks -alias cuidardafamilia -keyalg RSA -keysize 2048 -validity 10000`. **Guarde o arquivo e a senha num lugar seguro.** Sem eles, as próximas versões não conseguem atualizar o app.
+
+Sem os Secrets, o GitHub gera um **APK de teste**. Ele instala normalmente, mas para atualizar é preciso desinstalar a versão anterior, então exporte um backup antes.
+
+**Para gerar localmente** (precisa de Node 24, JDK 21 e Android SDK):
+```bash
+npm ci
+npm run android:prepare      # monta a pasta android/ com ícones e plugins
+cd android && ./gradlew assembleDebug
+```
+
+O APK usa o [Capacitor](https://capacitorjs.com) para empacotar o site. O backup em Ajustes abre o menu "Compartilhar" do Android, para você salvar no Drive, enviar por WhatsApp etc.
+
 ## Onde ficam os dados
 
 Os dados ficam salvos **somente no navegador do aparelho** (`localStorage`). Não há servidor nem conta. Use **Ajustes → Exportar backup** para guardar uma cópia ou passar os dados para outro aparelho.
